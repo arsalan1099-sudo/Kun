@@ -1,3 +1,68 @@
+# KUN 0.7.1 • Android offline tools
+
+## العربية
+
+اكتب «العربية» أو اخترها من قائمة الأدوات لعرض الأمثلة. تعمل هذه الأوامر دون اتصال بالإنترنت.
+
+- بايثون مجموع ٩ ٢ ٤
+- جافا حلقة ٥
+- جافا سكريبت ترتيب ٩ ٢ ٤
+- مساحة ٣٥ × ٥٠
+- تكلفة السابق بسعر ١٢٠٠
+- حول ١٧٥٠ قدم مربع إلى متر مربع
+
+الحسابات بالقدم والروبية الهندية. تدعم هذه النسخة أوامر محددة وبعض الردود بالعربية. لم تُترجم الواجهة بالكامل.
+
+## Preloaded skills
+
+Start with `skills`. Tools run offline. Coding requests use language keywords and known phrases. Examples include `Python mein 35 x 50 ka area nikalo`, `java sum 9 2 4`, `js sort 9 2 4`, `python average 9 2 4` and `java max 9 2 4`. Use spaces between nonnegative whole numbers. Conflicting topics prompt a choice.
+
+- Send `debug python`, `debug java` or `debug js` then a newline and code. The simple scanner checks delimiters, quotes and some Python headers. It cannot validate a program and may misread language-specific syntax.
+- `convert 1750 sqft sqm` supports length, area and volume conversions within matching units.
+- `budget 1200000 40 30 20 10` splits whole rupees by the given integer percentages totaling 100.
+- `stats` or `unique` followed by a newline and text counts words and lines or removes duplicate lines.
+- `learn sum amounts milao` adds an alias for a known operation. Try `python amounts milao 9 2`. Remove with `unlearn amounts milao`. Aliases and snippets share 50 slots across chats. These are phrase matches, not changes to model weights.
+
+## Offline coding tools
+
+Type `coding` or open Tools · Search. Use python, java or js with area, loop or fee. Examples include `code python area 35 50`, `code java loop 5` and `code js fee 1200 5`. Inputs are whole numbers up to six digits. Loop counts stop at 1000. Fees use floating point for demonstration. KUN generates from templates and does not execute code on the phone.
+
+Try `quiz python` and reply with `answer python 15`. Each language has one output quiz.
+
+To keep a snippet, send these two lines together:
+
+```
+teach python greeting
+print("Salaam")
+```
+
+Use `recall python greeting` and `forget python greeting`. Snippet names are case insensitive. Up to 50 snippets of 3000 characters each persist in private device preferences across chats. Removing a snippet leaves chat copies intact. Avoid secrets. This is explicit retrieval, not neural training.
+
+## Calculator
+
+Android 12 or newer. No model is required for calculations. Tap **Tools · Search** to load an example, edit it and press Send. Search works inside the current chat. Selecting a match lets you reuse it as a draft.
+
+| Prompt | Result |
+| --- | --- |
+| area 35 x 50 | 1750 ft² and its metric equivalent |
+| cost last @ 1200 | ₹2100000 |
+| 5% of last | ₹105000 |
+| estimate 35 x 50 @ 1200 + 5% | ₹2205000 including the specified extra |
+
+Use feet, rupees per square foot and ungrouped digits. English, Urdu and Devanagari digits work. Use decimal feet, e.g. 10.5 for ten feet six inches. Only explicit inputs enter the total. The calculator does not look up prices. Results use exact decimals without currency rounding.
+
+"last" uses the latest tagged quantity in this chat, including a previous percentage of a rupee amount. Cost needs area and percentage needs rupees. Old untagged messages and experimental model output are never parsed as quantities. Starting another chat resets the context. Current history is limited to 100 messages.
+
+For experimental text generation, import a compatible KUN trainer model.json. This small Java character model is not a general question-answering model. The app has no internet permission.
+
+Build with JDK 21, Android SDK 35 and ./gradlew assembleDebug. See .github/workflows/android.yml for Java checks and the debug APK workflow.
+
+---
+
+## Historical 0.2 documentation
+
+The following describes an older architecture. MediaPipe and remote chat instructions do not apply to 0.5.0.
+
 # KUN Hybrid 0.2 — Android + self-hosted AI gateway
 
 KUN now has two explicitly selected modes:
