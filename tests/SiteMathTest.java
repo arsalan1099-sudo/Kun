@@ -5,6 +5,10 @@ public class SiteMathTest {
         if (!java.util.Objects.equals(actual,expected)) throw new AssertionError(q+" -> "+actual);
     }
     public static void main(String[] args) {
+        check("احسب المساحة ٣٥ في ٥٠","1750 ft² = 162.58032 m²");
+        check("٥٪ من ٢١٠٠٠٠","10500");
+        expect(SiteMath.calculate("تقدير ٣٥ × ٥٠ @ ١٢٠٠ + ٥٪",null),"INR","2205000");
+        expect(SiteMath.calculate("تكلفة السابق بسعر ١٢٠٠",SiteMath.calculate("مساحة ٣٥ × ٥٠",null)),"INR","2100000");
         check("Area 35 x 50","1750 ft² = 162.58032 m²");
         check("رقبہ ۳۵×۵۰","1750 ft² = 162.58032 m²");
         check("cost 1750 @ 1200","1750 ft² × ₹1200/ft² = ₹2100000");
@@ -36,7 +40,7 @@ public class SiteMathTest {
             SiteMath.Result b=SiteMath.calculate("cost last @ 25",a);
             expect(SiteMath.calculate("4% of last",b),"INR",Integer.toString(10*i));
         }
-        System.out.println("24 cases and 100 chained calculations passed");
+        System.out.println("28 cases and 100 chained calculations passed");
     }
     static void expect(SiteMath.Result result,String unit,String value) {
         if (!unit.equals(result.unit)||!value.equals(result.value))throw new AssertionError(result.text);

@@ -152,7 +152,61 @@ public final class Coding {
         }
         return values.isEmpty()?GUIDE:listProgram(lang,topic,values);
     }
+    private static final String AR_HELP="مهارات كُن دون إنترنت\nاكتب أحد الأمثلة التالية وعدّل الأرقام حسب حاجتك.\n\nبايثون مجموع ٩ ٢ ٤\nجافا حلقة ٥\nجافا سكريبت ترتيب ٩ ٢ ٤\nبايثون متوسط ٣ ٧\nاختبار بايثون\nافحص بايثون (ضع الكود في السطر التالي)\n\nمساحة ٣٥ × ٥٠\nتكلفة السابق @ ١٢٠٠\n٥٪ من السابق\nتقدير ٣٥ × ٥٠ @ ١٢٠٠ + ٥٪\nحول ١٧٥٠ قدم مربع إلى متر مربع\nميزانية ١٢٠٠٠٠ ٤٠ ٣٠ ٢٠ ١٠\n\nالأبعاد بالقدم والمبالغ بالروبية الهندية. فحص الكود مبدئي ولا يشغّله.";
+    private static String arabicCommand(String header){
+        String s=header.trim().replaceAll("[ً-ْـ؜]","").replaceAll("\\s+"," ");
+        if(s.matches("العربية|عربي|مساعدة|المهارات|مهارات|برمجة"))return AR_HELP;
+        if(!s.matches(".*[ء-ي].*") || s.matches("(?i)(learn|unlearn|teach|recall|forget) .*"))return header;
+        s=s.replace("جافا سكريبت","js").replace("جافا سكربت","js").replace("جافاسكريبت","js")
+           .replace("قدم مربع","sqft").replace("متر مربع","sqm").replace("متر مكعب","m3");
+        String[] tokens=s.split(" ");
+        for(int i=0;i<tokens.length;i++){
+            tokens[i]=switch(tokens[i]){
+                case "بايثون","بايتون","ببايثون" -> "python";
+                case "جافا","بجافا" -> "java";
+                case "جافاسكربت" -> "js";
+                case "مجموع","جمع","المجموع" -> "sum";
+                case "متوسط","المتوسط" -> "average";
+                case "أكبر","اكبر","الأكبر" -> "max";
+                case "ترتيب","رتب","فرز" -> "sort";
+                case "مساحة","المساحة" -> "area";
+                case "حلقة","تكرار" -> "loop";
+                case "عمولة","رسوم" -> "fee";
+                case "كود" -> "code";
+                case "افحص","فحص" -> "debug";
+                case "اختبار" -> "quiz";
+                case "إجابة","اجابة" -> "answer";
+                case "حول","تحويل" -> "convert";
+                case "ميزانية" -> "budget";
+                case "متر" -> "m";
+                case "قدم" -> "ft";
+                case "لتر" -> "litre";
+                case "إلى","الى","اكتب","بلغة","احسب" -> "";
+                default -> tokens[i];
+            };
+        }
+        StringBuilder result=new StringBuilder();
+        for(char c:String.join(" ",tokens).replace('٫','.').toCharArray()){
+            int digit=Character.digit(c,10);
+            result.append(digit<0?c:(char)('0'+digit));
+        }
+        return result.toString().trim().replaceAll("\\s+"," ");
+    }
     public static String reply(String raw, Map<String,String> memory) {
+        int pos=raw.indexOf('\n');
+        String original=pos<0?raw:raw.substring(0,pos);
+        String translated=arabicCommand(original);
+        if(translated.equals(AR_HELP))return AR_HELP;
+        String response=dispatch(translated+(pos<0?"":raw.substring(pos)),memory);
+        if(response==null || original.equals(translated) || !original.matches(".*[ء-ي].*"))return response;
+        if(response.equals(GUIDE)||response.equals(TOOLS)||response.equals(HELP))return AR_HELP;
+        if(translated.startsWith("quiz "))return response.replace("Output kya hoga?","ما الناتج؟").replace("Reply: answer","للإجابة اكتب: إجابة");
+        if(translated.startsWith("answer "))return response.startsWith("Correct.")?"إجابة صحيحة!":"حاول مرة أخرى.";
+        if(translated.startsWith("budget "))return response.replace("Part ","الجزء ").replace("Total ","المجموع ").replace("Percentages must total 100. Entered: ","يجب أن يكون مجموع النسب ١٠٠. المجموع الحالي: ");
+        if(translated.startsWith("debug "))return response.replace("Line ","السطر ").replace("Check for a missing : after the header.","تحقق من وجود النقطتين في نهاية السطر.").replace("No obvious bracket, quote or header issue. Limited scan only. Code was not run.","لم يظهر خطأ واضح في الفحص المبدئي. لم يتم تشغيل الكود.");
+        return response;
+    }
+    private static String dispatch(String raw, Map<String,String> memory) {
         String[] lines=raw.split("\\r?\\n",2);
         String cmd=lines[0].trim().toLowerCase(Locale.ROOT).replaceAll("\\s+"," ")
                 .replaceAll("\\bjavascript\\b","js");

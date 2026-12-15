@@ -37,7 +37,10 @@ public final class SiteMath {
             int d = Character.digit(c,10);
             normalized.append(d < 0 ? c : (char)('0'+d));
         }
-        s = normalized.toString();
+        s = normalized.toString().replaceAll("[ً-ْـ؜]","").replaceFirst("^احسب\\s+","")
+            .replaceFirst("^(?:ال)?مساحة\\s+","area ").replaceFirst("^(?:ال)?تكلفة\\s+","cost ")
+            .replaceFirst("^تقدير\\s+","estimate ").replace("السابق","last")
+            .replaceAll("%\\s*من\\s*","% of ").replace(" بسعر "," @ ").replace(" في "," x ");
         if (s.equals("help") || s.equals("مدد")) return message(HELP);
         Matcher estimate = ESTIMATE.matcher(s);
         if (estimate.matches()) {

@@ -29,6 +29,15 @@ public class CodingTest {
         check(ask("budget 100 70 20").contains("Entered: 90"));
         check(ask("unique\nabc\ndef\nabc").equals("abc\ndef"));
         check(ask("stats\nHello KUN").contains("Words: 2"));
+        check(ask("العربية").contains("مهارات"));
+        check(ask("بايثون مجموع ٩ ٢ ٤").equals(ask("python sum 9 2 4")));
+        check(ask("جافا حلقة ٥").equals(ask("java loop 5")));
+        check(ask("جافا سكريبت ترتيب ٩ ٢ ٤").equals(ask("js sort 9 2 4")));
+        check(ask("حول ١٧٥٠ قدم مربع إلى متر مربع").contains("162.58032"));
+        check(ask("ميزانية ١٠٠ ٤٠ ٦٠").contains("المجموع"));
+        check(ask("افحص بايثون\nif a > 1").contains("السطر"));
+        check(ask("إجابة بايثون ١٥").contains("صحيحة"));
+        check(ask("مساحة ٣٥ × ٥٠")==null);
         check(ask("hello")==null);
         check(ask("code java area 2;exit 3").contains("Offline coding"));
         check(ask("code js loop 1001").contains("limit"));
