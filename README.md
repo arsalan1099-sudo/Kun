@@ -1,4 +1,21 @@
-# KUN 0.5.0 • Android offline tools
+# KUN 0.6.0 • Android offline tools
+
+## Offline coding tools
+
+Type `coding` or open Tools · Search. Use python, java or js with area, loop or fee. Examples include `code python area 35 50`, `code java loop 5` and `code js fee 1200 5`. Inputs are whole numbers up to six digits. Loop counts stop at 1000. Fees use floating point for demonstration. KUN generates from templates and does not execute code on the phone.
+
+Try `quiz python` and reply with `answer python 15`. Each language has one output quiz.
+
+To keep a snippet, send these two lines together:
+
+```
+teach python greeting
+print("Salaam")
+```
+
+Use `recall python greeting` and `forget python greeting`. Snippet names are case insensitive. Up to 50 snippets of 3000 characters each persist in private device preferences across chats. Removing a snippet leaves chat copies intact. Avoid secrets. This is explicit retrieval, not neural training.
+
+## Calculator
 
 Android 12 or newer. No model is required for calculations. Tap **Tools · Search** to load an example, edit it and press Send. Search works inside the current chat. Selecting a match lets you reuse it as a draft.
 

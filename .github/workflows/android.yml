@@ -17,6 +17,8 @@ jobs:
       - name: Test KUN Java model runtime
         run: |
           mkdir -p /tmp/kun-model-tests
+          javac -d /tmp/kun-model-tests app/src/main/java/app/kun/offline/Coding.java tests/CodingTest.java
+          java -cp /tmp/kun-model-tests CodingTest
           javac -d /tmp/kun-model-tests app/src/main/java/app/kun/offline/SiteMath.java tests/SiteMathTest.java
           java -cp /tmp/kun-model-tests SiteMathTest
           javac -d /tmp/kun-model-tests app/src/main/java/app/kun/offline/KunModel.java tests/KunModelTest.java
@@ -29,4 +31,5 @@ jobs:
         with:
           name: KUN-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
 
