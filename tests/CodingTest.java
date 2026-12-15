@@ -8,6 +8,27 @@ public class CodingTest {
     static void check(boolean b){if(!b)throw new AssertionError();}
     public static void main(String[] args)throws Exception{
         check(ask("area 35 x 50")==null);
+        check(ask("Python mein 35 x 50 ka area nikalo").equals(ask("code python area 35 50")));
+        check(ask("python رقبہ ۳۵ ۵۰").equals(ask("code python area 35 50")));
+        check(ask("java क्षेत्रफल ३५ ५०").equals(ask("code java area 35 50")));
+        check(ask("python area sum 2 3").startsWith("Choose"));
+        check(ask("java js sort 4 2").startsWith("Choose"));
+        check(ask("learn sum amounts milao").startsWith("Learned"));
+        check(ask("python amounts milao 1 2").equals(ask("python sum 1 2")));
+        check(ask("unlearn amounts milao").startsWith("Phrase removed"));
+        check(ask("python amounts milao 1 2")==null);
+        check(ask("debug python\nif x > 0\n    print(x)").startsWith("Line 1"));
+        check(ask("debug java\n// }\nint x = (1;").startsWith("Line 2"));
+        check(ask("debug js\nconsole.log(')'); /* [ */").startsWith("No obvious"));
+        check(ask("debug python\nprint('hello') # )").startsWith("No obvious"));
+        check(ask("debug python\n([)]").contains("Unexpected"));
+        check(ask("convert 1750 sqft sqm").endsWith("162.58032 sqm"));
+        check(ask("convert 1000 litre m3").endsWith("1 m3"));
+        check(ask("convert 100 ft sqft").startsWith("Use matching"));
+        check(ask("budget 1200000 40 30 20 10").contains("₹480000.00"));
+        check(ask("budget 100 70 20").contains("Entered: 90"));
+        check(ask("unique\nabc\ndef\nabc").equals("abc\ndef"));
+        check(ask("stats\nHello KUN").contains("Words: 2"));
         check(ask("hello")==null);
         check(ask("code java area 2;exit 3").contains("Offline coding"));
         check(ask("code js loop 1001").contains("limit"));
@@ -24,7 +45,7 @@ public class CodingTest {
             check(ask("quiz "+lang).contains("Output"));
             check(ask("answer "+lang+" 0").startsWith("Try"));
             check(ask("answer "+lang+(lang.equals("python")?" 15":" 12")).startsWith("Correct"));
-            for(String topic:new String[]{"area 999999 999999","loop 5","fee 1200 5"}){
+            for(String topic:new String[]{"area 999999 999999","loop 5","fee 1200 5","sum 9 2 4","max 9 2 4","sort 9 2 4","average 9 2 4"}){
                 String code=ask("code "+lang+" "+topic);
                 if(args.length>0)Files.writeString(Path.of(args[0],lang+topic.split(" ")[0]),code);
                 check(code.contains("print")||code.contains("console.log"));

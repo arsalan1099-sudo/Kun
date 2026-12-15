@@ -1,4 +1,14 @@
-# KUN 0.6.0 • Android offline tools
+# KUN 0.7.0 • Android offline tools
+
+## Preloaded skills
+
+Start with `skills`. Tools run offline. Coding requests use language keywords and known phrases. Examples include `Python mein 35 x 50 ka area nikalo`, `java sum 9 2 4`, `js sort 9 2 4`, `python average 9 2 4` and `java max 9 2 4`. Use spaces between nonnegative whole numbers. Conflicting topics prompt a choice.
+
+- Send `debug python`, `debug java` or `debug js` then a newline and code. The simple scanner checks delimiters, quotes and some Python headers. It cannot validate a program and may misread language-specific syntax.
+- `convert 1750 sqft sqm` supports length, area and volume conversions within matching units.
+- `budget 1200000 40 30 20 10` splits whole rupees by the given integer percentages totaling 100.
+- `stats` or `unique` followed by a newline and text counts words and lines or removes duplicate lines.
+- `learn sum amounts milao` adds an alias for a known operation. Try `python amounts milao 9 2`. Remove with `unlearn amounts milao`. Aliases and snippets share 50 slots across chats. These are phrase matches, not changes to model weights.
 
 ## Offline coding tools
 
