@@ -47,10 +47,53 @@ public class MainActivity extends Activity {
  private double[] vector(JSONArray a,int n)throws Exception{if(a.length()!=n)throw new IOException("Wrong model dimensions.");double[] r=new double[n];for(int i=0;i<n;i++)r[i]=a.getDouble(i);return r;}
  private double[][] matrix(JSONArray a,int rows,int cols)throws Exception{if(a.length()!=rows)throw new IOException("Wrong model dimensions.");double[][] r=new double[rows][];for(int i=0;i<rows;i++)r[i]=vector(a.getJSONArray(i),cols);return r;}
  private void append(String role,String content){try{JSONObject o=new JSONObject();o.put("role",role);o.put("text",content);history.put(o);while(history.length()>100)history.remove(0);}catch(JSONException ignored){} }
+ private SiteMath.Result previousCalculation(){
+  for(int i=history.length()-1;i>=0;i--){
+   JSONObject item=history.optJSONObject(i);
+   if(item!=null && "model".equals(item.optString("role")) && item.has("unit"))
+    return new SiteMath.Result("",item.optString("unit"),item.optString("value"));
+  }
+  return null;
+ }
+ private void insertTemplate(String value){
+  if(busy)return;
+  Runnable fill=()->{input.setText(value);input.setSelection(input.length());input.requestFocus();};
+  if(input.length()==0)fill.run();
+  else new AlertDialog.Builder(this).setTitle("Replace current draft?").setNegativeButton("Cancel",null)
+   .setPositiveButton("Replace",(dialog,which)->fill.run()).show();
+ }
+ private void showTools(){
+  if(busy)return;
+  String[] prompts={"estimate 35 x 50 @ 1200 + 5%","area 35 x 50","cost last @ 1200","5% of last","cost 1750 @ 1200","5% of 210000","help"};
+  SiteMath.Result last=previousCalculation();
+  String title=last==null?"Offline tools":"Last: "+last.value+" "+last.unit;
+  new AlertDialog.Builder(this).setTitle(title).setItems(prompts,(d,i)->insertTemplate(prompts[i]))
+   .setNeutralButton("Search chat",(d,i)->searchChat()).setNegativeButton("Close",null).show();
+ }
+ private void searchChat(){
+  EditText query=new EditText(this);query.setHint("Words or numbers");
+  new AlertDialog.Builder(this).setTitle("Search this chat").setView(query).setNegativeButton("Cancel",null)
+   .setPositiveButton("Search",(dialog,which)->{
+    String needle=query.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
+    if(needle.isEmpty())return;
+    java.util.ArrayList<String> matches=new java.util.ArrayList<>();
+    for(int i=history.length()-1;i>=0;i--){
+     JSONObject entry=history.optJSONObject(i);
+     if(entry==null)continue;
+     String content=entry.optString("text");
+     if(content.toLowerCase(java.util.Locale.ROOT).contains(needle))matches.add(content);
+    }
+    if(matches.isEmpty()){toast("No matches");return;}
+    new AlertDialog.Builder(this).setTitle("Matches: "+matches.size()).setItems(matches.toArray(new String[0]),
+      (d,i)->new AlertDialog.Builder(this).setMessage(matches.get(i)).setPositiveButton("Use as draft",(x,y)->insertTemplate(matches.get(i)))
+      .setNegativeButton("Close",null).show()).show();
+   }).show();
+ }
  private void generate(){
   if(busy)return;
   String q=input.getText().toString().trim();if(q.isEmpty())return;if(q.length()>5000){toast("سوال مختصر کریں (زیادہ سے زیادہ 5000 حروف)۔");return;}
-  String calculation=SiteMath.answer(q);
+  SiteMath.Result math=SiteMath.calculate(q,previousCalculation());
+  String calculation=math==null?null:math.text;
   if(calculation==null && engine==null){
    notice.setText("Text کیلئے model.json لوڈ کریں۔\n"+SiteMath.HELP);
    notice.setVisibility(View.VISIBLE);return;
@@ -61,7 +104,12 @@ public class MainActivity extends Activity {
    getPreferences(0).edit().putString("crashStage","KUN Java generation").commit();
    String answer=localMath?calculation:engine.generateResponse(q);
    if(answer==null||answer.trim().isEmpty())throw new IOException("خالی جواب؛ دوبارہ کوشش کریں۔");
-   final String result=answer;ui(()->{pendingQuestion=null;append("user",q);append("model",result);input.setText("");saveHistory();render();status.setText(localMath?"OFFLINE • Calculator": "LOCAL • Experimental text · جواب کی ضمانت نہیں");});
+   final String result=answer;ui(()->{pendingQuestion=null;append("user",q);append("model",result);
+    if(math!=null && !math.unit.isEmpty()){
+     JSONObject entry=history.optJSONObject(history.length()-1);
+     if(entry!=null)try{entry.put("unit",math.unit);entry.put("value",math.value);}catch(JSONException ignored){}
+    }
+    input.setText("");notice.setVisibility(View.GONE);saveHistory();render();status.setText(localMath?"OFFLINE • Calculator": "LOCAL • Experimental text · جواب کی ضمانت نہیں");});
   }catch(Throwable e){ui(()->{pendingQuestion=null;render();status.setText("جواب مکمل نہیں ہوا۔ سوال محفوظ ہے۔");notice.setText("جواب نہیں آیا · دوبارہ کوشش کے لیے Send دبائیں");notice.setVisibility(View.VISIBLE);getPreferences(0).edit().putString("lastDiagnostic",safeError(e)).apply();});}finally{ui(()->setBusy(false));}});
  }
 
@@ -76,7 +124,7 @@ public class MainActivity extends Activity {
  private void loadHistory(){try{if(historyFile().exists()&&historyFile().length()<2_000_000){try(FileInputStream in=new FileInputStream(historyFile())){history=new JSONArray(new String(readBytes(in),StandardCharsets.UTF_8));}}}catch(Exception e){history=new JSONArray();toast("پچھلی گفتگو نہیں پڑھی جا سکی۔");}}
  private byte[] readBytes(InputStream in)throws IOException{ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);return out.toByteArray();}
  private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
- private void help(){new AlertDialog.Builder(this).setTitle("KUN 0.4.1 · Experimental")
+ private void help(){new AlertDialog.Builder(this).setTitle("KUN 0.5.0 · Experimental")
  .setMessage("یہ ورژن اپنا چھوٹا Java text model چلاتا ہے۔ MediaPipe، Gemma، JNI یا online AI استعمال نہیں ہوتا۔\n\nPC پر KUN-Auto-Train چلائیں، output/model.json فون پر منتقل کریں، پھر Model لوڈ کریں۔\n\nیہ صرف تجرباتی text generator ہے، مکمل سوال جواب والا AI نہیں۔ جواب بے معنی بھی ہو سکتا ہے۔ پرانا .task model استعمال نہیں ہوتا اور حذف نہیں کیا گیا۔\n\nگفتگو app کی نجی storage میں ہے؛ uninstall سے حذف ہوگی۔")
  .setPositiveButton("ٹھیک ہے",null).show();}
  @Override protected void onDestroy(){dead=true;pulseHandler.removeCallbacksAndMessages(null);worker.shutdownNow();super.onDestroy();}
@@ -112,7 +160,7 @@ public class MainActivity extends Activity {
   LinearLayout composer=column();composer.setPadding(dp(12),dp(8),dp(10),dp(8));composer.setBackground(border(PANEL,25));
   input=new EditText(this);input.setTextColor(INK);input.setHintTextColor(Color.rgb(153,165,159));input.setHint("کچھ بھی پوچھیں…");input.setTextSize(17);input.setMinLines(1);input.setMaxLines(5);input.setGravity(Gravity.TOP|Gravity.START);input.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);input.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE|android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);input.setBackgroundColor(Color.TRANSPARENT);input.setPadding(dp(8),dp(10),dp(8),dp(10));composer.addView(input,lp(-1,-2));
   LinearLayout tools=new LinearLayout(this);tools.setGravity(Gravity.CENTER_VERTICAL);
-  TextView mode=label("✦  KUN CHAT",11,Color.rgb(161,178,167));tools.addView(mode,new LinearLayout.LayoutParams(0,-2,1));
+  Button mode=button("Tools · Search");mode.setTextColor(LIME);mode.setOnClickListener(v->showTools());tools.addView(mode,new LinearLayout.LayoutParams(0,-2,1));
   send=button("↑");send.setTextSize(24);send.setTextColor(BG);send.setBackground(box(LIME,24));send.setContentDescription("Send message / بھیجیں");tools.addView(send,lp(48,48));send.setOnClickListener(v->generate());composer.addView(tools);root.addView(composer,lp(-1,-2));
   TextView foot=label("تجرباتی text model · مکمل AI assistant نہیں",10,Color.rgb(128,143,134));foot.setGravity(Gravity.CENTER);root.addView(foot,lp(-1,-2));
   input.setText(getPreferences(0).getString("draft", ""));
@@ -123,7 +171,7 @@ public class MainActivity extends Activity {
  private void suggestion(LinearLayout row,String symbol,String title,String subtitle,String prompt){
   LinearLayout c=column();c.setPadding(dp(12),dp(14),dp(12),dp(14));c.setBackground(border(PANEL,18));
   TextView icon=label(symbol,23,LIME);c.addView(icon);TextView heading=label(title,15,INK);heading.setTypeface(Typeface.create("sans-serif-medium",0));c.addView(heading);c.addView(label(subtitle,11,Color.rgb(154,169,159)));
-  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(4),dp(4),dp(4),dp(4));row.addView(c,p);c.setContentDescription(title+". "+subtitle);c.setFocusable(true);c.setOnClickListener(v->{if(!busy){input.setText(prompt);input.setSelection(input.length());input.requestFocus();}});
+  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(4),dp(4),dp(4),dp(4));row.addView(c,p);c.setContentDescription(title+". "+subtitle);c.setFocusable(true);c.setOnClickListener(v->{insertTemplate(prompt);});
  }
  private void render(){
   pulseHandler.removeCallbacks(pulseTick);typingLabel=null;chat.removeAllViews();
@@ -134,7 +182,7 @@ public class MainActivity extends Activity {
    TextView hero=label("اپنا model آزمائیں",29,INK);hero.setTypeface(Typeface.create("sans-serif-medium",0));hero.setGravity(Gravity.CENTER);welcome.addView(hero);
    TextView sub=label("حساب فوراً کریں · Text کیلئے model.json لوڈ کریں۔",14,Color.rgb(163,179,169));sub.setGravity(Gravity.CENTER);welcome.addView(sub);chat.addView(welcome,lp(-1,-2));
    LinearLayout r1=new LinearLayout(this);suggestion(r1,"□","رقبہ","Area · feet","area 35 x 50");suggestion(r1,"₹","لاگت","Cost · ₹/ft²","cost 1750 @ 1200");chat.addView(r1);
-   LinearLayout r2=new LinearLayout(this);suggestion(r2,"%","فیصد","Percentage","5% of 210000");suggestion(r2,"?","مدد","Examples","help");chat.addView(r2);
+   LinearLayout r2=new LinearLayout(this);suggestion(r2,"%","فیصد","Percentage","5% of 210000");suggestion(r2,"+","تخمینہ","Estimate","estimate 35 x 50 @ 1200 + 5%");chat.addView(r2);
   }
   for(int n=0;n<history.length();n++){JSONObject o=history.optJSONObject(n);if(o!=null)addBubble(o.optString("role"),o.optString("text"));}
   if(pendingQuestion!=null){addBubble("user",pendingQuestion);typingLabel=label("KUN  ●  ·  ·",14,LIME);typingLabel.setPadding(dp(8),dp(16),0,dp(20));chat.addView(typingLabel);pulseHandler.post(pulseTick);}
@@ -150,7 +198,7 @@ public class MainActivity extends Activity {
  }
  private void showSettings(){
   Dialog sheet=new Dialog(this);LinearLayout panel=column();panel.setPadding(dp(24),dp(20),dp(24),dp(24));panel.setBackground(border(PANEL,26));
-  panel.addView(label("آپ کی جگہ۔ آپ کا AI۔",23,INK));panel.addView(label("KUN 0.4.1 · Experimental model",12,LIME));
+  panel.addView(label("آپ کی جگہ۔ آپ کا AI۔",23,INK));panel.addView(label("KUN 0.5.0 · Experimental model",12,LIME));
   Button imp=button("Model لوڈ کریں  ↗");panel.addView(imp,lp(-1,54));imp.setOnClickListener(v->{sheet.dismiss();model.performClick();});
   panel.addView(label(modelFile().exists()?"Installed model · "+(modelFile().length()/1024/1024)+" MB":"ابھی کوئی model شامل نہیں",12,Color.LTGRAY));
   panel.addView(label("اپنی training والی model.json منتخب کریں۔ یہ تجرباتی text generator ہے۔",13,Color.LTGRAY));
@@ -161,13 +209,14 @@ public class MainActivity extends Activity {
  private JSONArray readArchives()throws Exception{File f=archivesFile();if(!f.exists())return new JSONArray();try(FileInputStream in=new FileInputStream(f)){return new JSONArray(new String(readBytes(in),StandardCharsets.UTF_8));}}
  private void writeArchives(JSONArray a)throws Exception{android.util.AtomicFile f=new android.util.AtomicFile(archivesFile());FileOutputStream out=null;try{out=f.startWrite();out.write(a.toString().getBytes(StandardCharsets.UTF_8));f.finishWrite(out);}catch(Exception e){if(out!=null)f.failWrite(out);throw e;}}
  private JSONObject currentThread()throws Exception{JSONObject o=new JSONObject();String title=history.length()>0?history.optJSONObject(0).optString("text","Chat"):"Chat";o.put("title",title.substring(0,Math.min(title.length(),60)));o.put("messages",new JSONArray(history.toString()));return o;}
- private void startFresh(){if(busy)return;try{if(history.length()>0){JSONArray a=readArchives();if(a.length()>=30){toast("30 محفوظ chats موجود ہیں۔ پہلے history سے ایک حذف کریں۔");return;}a.put(currentThread());writeArchives(a);}history=new JSONArray();pendingQuestion=null;input.setText("");saveHistory();render();}catch(Exception e){toast("گفتگو محفوظ نہیں ہوئی؛ نئی chat شروع نہیں کی گئی۔");}}
- private void showChats(){if(busy)return;try{JSONArray a=readArchives();if(a.length()==0){new AlertDialog.Builder(this).setTitle("آپ کی گفتگو").setMessage("نئی گفتگو شروع کرنے پر موجودہ chat یہاں محفوظ ہوگی۔").setPositiveButton("ٹھیک ہے",null).show();return;}String[] titles=new String[a.length()];for(int i=0;i<a.length();i++)titles[i]=a.getJSONObject(i).optString("title","Chat");new AlertDialog.Builder(this).setTitle("محفوظ گفتگو").setItems(titles,(d,index)->new AlertDialog.Builder(this).setTitle(titles[index]).setItems(new String[]{"گفتگو کھولیں","حذف کریں"},(dialog,action)->{try{if(action==0){JSONArray chosen=a.getJSONObject(index).getJSONArray("messages");a.remove(index);if(history.length()>0)a.put(currentThread());writeArchives(a);history=new JSONArray(chosen.toString());input.setText("");saveHistory();render();}else{new AlertDialog.Builder(this).setTitle("یہ گفتگو حذف کریں؟").setNegativeButton("واپس",null).setPositiveButton("حذف کریں",(x,y)->{try{a.remove(index);writeArchives(a);}catch(Exception e){toast("حذف نہیں ہوئی");}}).show();}}catch(Exception e){toast("گفتگو کھل نہیں سکی");}}).show()).setNegativeButton("واپس",null).show();}catch(Exception e){toast("History پڑھی نہیں جا سکی؛ فائل برقرار ہے۔");}}
+ private void startFresh(){if(busy)return;try{if(history.length()>0){JSONArray a=readArchives();if(a.length()>=30){toast("30 محفوظ chats موجود ہیں۔ پہلے history سے ایک حذف کریں۔");return;}a.put(currentThread());writeArchives(a);}history=new JSONArray();pendingQuestion=null;input.setText("");notice.setVisibility(View.GONE);saveHistory();render();}catch(Exception e){toast("گفتگو محفوظ نہیں ہوئی؛ نئی chat شروع نہیں کی گئی۔");}}
+ private void showChats(){if(busy)return;try{JSONArray a=readArchives();if(a.length()==0){new AlertDialog.Builder(this).setTitle("آپ کی گفتگو").setMessage("نئی گفتگو شروع کرنے پر موجودہ chat یہاں محفوظ ہوگی۔").setPositiveButton("ٹھیک ہے",null).show();return;}String[] titles=new String[a.length()];for(int i=0;i<a.length();i++)titles[i]=a.getJSONObject(i).optString("title","Chat");new AlertDialog.Builder(this).setTitle("محفوظ گفتگو").setItems(titles,(d,index)->new AlertDialog.Builder(this).setTitle(titles[index]).setItems(new String[]{"گفتگو کھولیں","حذف کریں"},(dialog,action)->{try{if(action==0){JSONArray chosen=a.getJSONObject(index).getJSONArray("messages");a.remove(index);if(history.length()>0)a.put(currentThread());writeArchives(a);history=new JSONArray(chosen.toString());input.setText("");notice.setVisibility(View.GONE);saveHistory();render();}else{new AlertDialog.Builder(this).setTitle("یہ گفتگو حذف کریں؟").setNegativeButton("واپس",null).setPositiveButton("حذف کریں",(x,y)->{try{a.remove(index);writeArchives(a);}catch(Exception e){toast("حذف نہیں ہوئی");}}).show();}}catch(Exception e){toast("گفتگو کھل نہیں سکی");}}).show()).setNegativeButton("واپس",null).show();}catch(Exception e){toast("History پڑھی نہیں جا سکی؛ فائل برقرار ہے۔");}}
  private void showLastExit(){try{ActivityManager am=(ActivityManager)getSystemService(ACTIVITY_SERVICE);java.util.List<ApplicationExitInfo> exits=am.getHistoricalProcessExitReasons(null,0,1);if(exits.isEmpty())return;ApplicationExitInfo e=exits.get(0);int r=e.getReason();if(r!=ApplicationExitInfo.REASON_CRASH_NATIVE&&r!=ApplicationExitInfo.REASON_CRASH&&r!=ApplicationExitInfo.REASON_ANR&&r!=ApplicationExitInfo.REASON_LOW_MEMORY)return;if(e.getTimestamp()<=getPreferences(0).getLong("lastExitSeen",0))return;getPreferences(0).edit().putLong("lastExitSeen",e.getTimestamp()).putString("lastDiagnostic","Reason: "+r+"\nStage: "+getPreferences(0).getString("crashStage","Unknown")+"\n"+e.getDescription()).apply();notice.setText("پچھلی کوشش مکمل نہیں ہوئی · تفصیل دیکھیں");notice.setVisibility(View.VISIBLE);}catch(Exception ignored){}}
  private void showDiagnosticDetails(){new AlertDialog.Builder(this).setTitle("KUN · مدد")
- .setMessage("KUN 0.4.1: اپنا Java model runtime۔ پرانا native runtime ہٹا دیا گیا ہے۔ Redmi پر اس build کی جانچ ابھی درکار ہے۔\n\nپرانا diagnostic record:\n"+getPreferences(0).getString("lastDiagnostic","کوئی crash record نہیں۔"))
+ .setMessage("KUN 0.5.0: اپنا Java model runtime۔ پرانا native runtime ہٹا دیا گیا ہے۔ Redmi پر اس build کی جانچ ابھی درکار ہے۔\n\nپرانا diagnostic record:\n"+getPreferences(0).getString("lastDiagnostic","کوئی crash record نہیں۔"))
  .setPositiveButton("ٹھیک ہے",null).setNeutralButton("مزید مدد",(d,w)->help()).show();}
 
 
 }
+
 

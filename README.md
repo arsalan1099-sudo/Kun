@@ -1,3 +1,28 @@
+# KUN 0.5.0 • Android offline tools
+
+Android 12 or newer. No model is required for calculations. Tap **Tools · Search** to load an example, edit it and press Send. Search works inside the current chat. Selecting a match lets you reuse it as a draft.
+
+| Prompt | Result |
+| --- | --- |
+| area 35 x 50 | 1750 ft² and its metric equivalent |
+| cost last @ 1200 | ₹2100000 |
+| 5% of last | ₹105000 |
+| estimate 35 x 50 @ 1200 + 5% | ₹2205000 including the specified extra |
+
+Use feet, rupees per square foot and ungrouped digits. English, Urdu and Devanagari digits work. Use decimal feet, e.g. 10.5 for ten feet six inches. Only explicit inputs enter the total. The calculator does not look up prices. Results use exact decimals without currency rounding.
+
+"last" uses the latest tagged quantity in this chat, including a previous percentage of a rupee amount. Cost needs area and percentage needs rupees. Old untagged messages and experimental model output are never parsed as quantities. Starting another chat resets the context. Current history is limited to 100 messages.
+
+For experimental text generation, import a compatible KUN trainer model.json. This small Java character model is not a general question-answering model. The app has no internet permission.
+
+Build with JDK 21, Android SDK 35 and ./gradlew assembleDebug. See .github/workflows/android.yml for Java checks and the debug APK workflow.
+
+---
+
+## Historical 0.2 documentation
+
+The following describes an older architecture. MediaPipe and remote chat instructions do not apply to 0.5.0.
+
 # KUN Hybrid 0.2 — Android + self-hosted AI gateway
 
 KUN now has two explicitly selected modes:
